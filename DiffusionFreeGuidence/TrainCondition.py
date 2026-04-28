@@ -29,7 +29,29 @@ def build_model(args):
     )
     return model
 
-def train(args, train_data, train_label):
+def evaluate_loss(trainer, dataloader, device):
+    """
+    在验证集上计算 Rectified Flow loss。
+    注意：Flow Matching 中 t 和噪声是随机采样的，
+    所以验证 loss 会有轻微波动，这是正常现象。
+    """
+    trainer.eval()
+    trainer.model.eval()
+
+    losses = []
+
+    with torch.no_grad():
+        for x_batch, y_batch in dataloader:
+            x_batch = x_batch.to(device)
+            y_batch = y_batch.to(device)
+
+            loss = trainer(x_batch, y_batch)
+            losses.append(loss.item())
+
+    trainer.model.train()
+    return float(np.mean(losses))
+
+def train(args, train_data, train_label, val_data=None, val_label=None):
     """
     Rectified Flow 训练函数
     Args:
@@ -50,6 +72,23 @@ def train(args, train_data, train_label):
     # 使用 args.batch_size
     batch_size = getattr(args, 'batch_size', 512)
     dataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    val_loader = None
+
+    if val_data is not None and val_label is not None and val_data.numel() > 0:
+        if val_data.ndim == 3 and val_data.shape[-1] == args.input_size:
+            print(f"Permuting val_data from {val_data.shape} to (Batch, Features, Seq_Len)")
+            val_data = val_data.permute(0, 2, 1)
+
+        val_dataset = TensorDataset(val_data.to(device), val_label.to(device))
+        val_loader = DataLoader(
+            val_dataset,
+            batch_size=batch_size,
+            shuffle=False
+        )
+
+        print(f"Validation Tensor Shape: {val_data.shape}")
+    else:
+        print("No validation set provided. Model will be selected by training loss.")
 
     # 2. 模型初始化
     net_model = build_model(args).to(device)
@@ -84,6 +123,9 @@ def train(args, train_data, train_label):
     
     print(f"Start Training on {device} | Batch Size: {batch_size}")
 
+    patience = getattr(args, "early_stop_patience", 30)  # 早停
+    patience_count = 0
+
     for e in range(args.epoch):
         net_model.train()
         epoch_losses = []
@@ -111,17 +153,50 @@ def train(args, train_data, train_label):
                 })
 
         warmup_scheduler.step()
-        avg_epoch_loss = np.mean(epoch_losses)
+        avg_epoch_loss = float(np.mean(epoch_losses))
         loss_history.append(avg_epoch_loss)
-        
-        # 记录日志
-        wandb.log({"Diffusion_Loss": avg_epoch_loss, "Epoch": e})
-        
-        # 保存最佳模型 (Epoch > 5 后)
-        if e > 5 and avg_epoch_loss < best_loss:
-            best_loss = avg_epoch_loss
+
+        if val_loader is not None:
+            val_loss = evaluate_loss(trainer, val_loader, device)
+            monitor_loss = val_loss
+        else:
+            val_loss = None
+            monitor_loss = avg_epoch_loss
+
+        log_dict = {
+            "Train_Diffusion_Loss": avg_epoch_loss,
+            "Epoch": e
+        }
+
+        if val_loss is not None:
+            log_dict["Val_Diffusion_Loss"] = val_loss
+
+        wandb.log(log_dict)
+
+        if val_loss is not None:
+            print(
+                f"Epoch {e+1}: Train Loss={avg_epoch_loss:.5f}, "
+                f"Val Loss={val_loss:.5f}"
+            )
+        else:
+            print(f"Epoch {e+1}: Train Loss={avg_epoch_loss:.5f}")
+
+        if e > 5 and monitor_loss < best_loss:
+            best_loss = monitor_loss
+            patience_count = 0
             torch.save(net_model.state_dict(), args.model_path)
-            print(f'--> Model Improved! Loss: {best_loss:.4f} saved to {args.model_path}')
+
+            if val_loss is not None:
+                print(f'--> Model Improved! Val Loss: {best_loss:.4f} saved to {args.model_path}')
+            else:
+                print(f'--> Model Improved! Train Loss: {best_loss:.4f} saved to {args.model_path}')
+        else:
+            if e > 5:
+                patience_count += 1
+
+        if val_loader is not None and patience_count >= patience:
+            print(f"Early stopping at epoch {e+1}. Best Val Loss: {best_loss:.5f}")
+            break
 
     # 6. 训练结束后的可视化
     plot_loss_curve(loss_history, args.model_path)

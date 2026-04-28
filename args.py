@@ -73,6 +73,14 @@ arg_parser.add_argument('--dropout', default=0.2, type=float, help='dropout概�
 
 # 数据集参数调整
 arg_parser.add_argument('--dataset', default='WT', type=str, help='数据集名称，默认WT')  # 添加help说明
+arg_parser.add_argument('--train_ratio', default=0.7, type=float, help='训练集比例')
+arg_parser.add_argument('--val_ratio', default=0.15, type=float, help='验证集比例')
+arg_parser.add_argument('--test_ratio', default=0.15, type=float, help='测试集比例')
+arg_parser.add_argument('--split_seed', default=42, type=int, help='随机种子')
+arg_parser.add_argument('--split_gap', default=None, help='时间划分间隔，默认 window_size - 1')
+
+arg_parser.add_argument('--split_mode', default='time', choices=['time', 'random'], help='数据划分方式')
+arg_parser.add_argument('--early_stop_patience', default=30, type=int, help='早停轮数')
 
 arg_parser.add_argument('--state', default='train', choices=['train', 'sample'], type=str, help='运行状态，默认train')  # 添加help说明
 

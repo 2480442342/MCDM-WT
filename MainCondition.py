@@ -105,9 +105,16 @@ if __name__ == '__main__':
     # 2. 将标志传给切片函数，这样它才知道要返回 self.train_features
     train_tensor = datasets.get_feature_slice(train_data_flag)
     train_label_tensor = datasets.get_label_slice(train_data_flag)
+
+    val_data_flag = datasets.get_val_data()
+
+    val_tensor = datasets.get_feature_slice(val_data_flag)
+    val_label_tensor = datasets.get_label_slice(val_data_flag)
     
-    print(f'Train Tensor Shape: {train_tensor.shape}')      # (N, seq_len, features)
-    print(f'Train Label Shape: {train_label_tensor.shape}') # (N, labels)
+    print(f'Train Tensor Shape: {train_tensor.shape}')
+    print(f'Train Label Shape: {train_label_tensor.shape}')
+    print(f'Val Tensor Shape: {val_tensor.shape}')
+    print(f'Val Label Shape: {val_label_tensor.shape}')
 
     # 获取测试数据 (针对特定 ID)
     test_df = datasets.get_test_data(test_id=args.id_num)
@@ -124,7 +131,7 @@ if __name__ == '__main__':
     # -------------------------------------------------------------------------
     if args.state == "train":
         print(f"Starting Training... Saving to {args.model_path}")
-        train(args, train_tensor, train_label_tensor)
+        train(args, train_tensor, train_label_tensor, val_tensor, val_label_tensor)
         
         # 训练完成后进行采样测试
         print("Training finished. Starting Sampling...")

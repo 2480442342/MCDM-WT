@@ -1,0 +1,15 @@
+{"time":"2026-04-28T14:25:03.0986468+08:00","level":"INFO","msg":"stream: starting","core version":"0.20.1","symlink path":"E:\\CMPASS\\A_WT_DM\\wandb\\offline-run-20260428_142455-t8ibtgz7\\logs\\debug-core.log"}
+{"time":"2026-04-28T14:25:03.7720926+08:00","level":"WARN","msg":"GraphQL client is nil, skipping feature loading"}
+{"time":"2026-04-28T14:25:03.7744936+08:00","level":"INFO","msg":"stream: created new stream","id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:03.7744936+08:00","level":"INFO","msg":"stream: started","id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:03.7744936+08:00","level":"INFO","msg":"handler: started","stream_id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:03.7744936+08:00","level":"INFO","msg":"writer: Do: started","stream_id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:03.7744936+08:00","level":"INFO","msg":"sender: started","stream_id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:03.7845606+08:00","level":"INFO","msg":"Starting system monitor"}
+{"time":"2026-04-28T14:25:42.1344455+08:00","level":"INFO","msg":"stream: closing","id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:42.1345681+08:00","level":"INFO","msg":"Stopping system monitor"}
+{"time":"2026-04-28T14:25:42.1345681+08:00","level":"INFO","msg":"Stopped system monitor"}
+{"time":"2026-04-28T14:25:42.1345681+08:00","level":"INFO","msg":"handler: closed","stream_id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:42.1345681+08:00","level":"INFO","msg":"sender: closed","stream_id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:42.1345681+08:00","level":"INFO","msg":"writer: Close: closed","stream_id":"t8ibtgz7"}
+{"time":"2026-04-28T14:25:42.1376108+08:00","level":"INFO","msg":"stream: closed","id":"t8ibtgz7"}
