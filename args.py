@@ -83,4 +83,15 @@ arg_parser.add_argument('--device', default=torch.device('cuda' if torch.cuda.is
 arg_parser.add_argument('--model_path', default='./weights/temp.pth', type=str, help='模型保存路径，默认./weights/temp.pth')  # 添加help说明
 arg_parser.add_argument('--syndata_path', default='./weights/syn_data/temp.npy', type=str, help='合成数据保存路径，默认./weights/syn_data/temp.npy')  # 添加help说明
 
+# Pure_DiT 消融结构参数
+arg_parser.add_argument('--dit_dim', default=32, type=int, help='Pure_DiT 隐藏维度')
+arg_parser.add_argument('--dit_depth', default=4, type=int, help='Pure_DiT Transformer 层数')
+arg_parser.add_argument('--dit_heads', default=4, type=int, help='Pure_DiT 注意力头数')
+
+# 条件 dropout，由 RectifiedFlowTrainer 使用
+arg_parser.add_argument('--cfg_dropout', default=0.1, type=float, help='CFG 条件丢弃概率')
+
+# 采样步数
+arg_parser.add_argument('--sample_steps', default=50, type=int, help='Rectified Flow 采样步数')
+
 args = arg_parser.parse_args()  # 解析命令行参数

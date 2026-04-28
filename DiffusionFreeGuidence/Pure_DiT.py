@@ -41,6 +41,98 @@ class TimestepEmbedder(nn.Module):
     def forward(self, t):
         t_freq = self.timestep_embedding(t, self.frequency_embedding_size)
         return self.mlp(t_freq)
+    
+class TemporalConditionEncoder(nn.Module):
+    """
+    时序条件编码器：
+    输入完整工况轨迹 labels: (B, L, Cond_Dim)
+    输出:
+        global_cond: (B, D)      用于 AdaLN 全局条件调制
+        token_cond:  (B, L, D)   用于逐时间步条件注入
+    """
+    def __init__(
+        self,
+        cond_dim,
+        hidden_size,
+        max_len=512,
+        num_layers=1,
+        num_heads=4,
+        dropout=0.1
+    ):
+        super().__init__()
+
+        self.cond_dim = cond_dim
+        self.hidden_size = hidden_size
+        self.max_len = max_len
+
+        self.input_proj = nn.Linear(cond_dim, hidden_size)
+
+        # 条件序列位置编码
+        self.pos_embed = nn.Parameter(torch.zeros(1, max_len, hidden_size))
+
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=hidden_size,
+            nhead=num_heads,
+            dim_feedforward=hidden_size * 4,
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True
+        )
+
+        self.encoder = nn.TransformerEncoder(
+            encoder_layer,
+            num_layers=num_layers
+        )
+
+        # 注意力池化，把整段条件轨迹压缩成一个全局条件向量
+        self.attn_pool = nn.Sequential(
+            nn.LayerNorm(hidden_size),
+            nn.Linear(hidden_size, 1)
+        )
+
+    def forward(self, labels, target_len=None):
+        """
+        labels:
+            (B, L, Cond_Dim) 推荐
+            (B, Cond_Dim)    兼容旧代码
+        target_len:
+            需要对齐的传感器序列长度
+        """
+        if labels.ndim == 2:
+            labels = labels.unsqueeze(1)
+
+        B, L, C = labels.shape
+
+        x = self.input_proj(labels)
+
+        # 位置编码长度适配
+        if L <= self.max_len:
+            x = x + self.pos_embed[:, :L, :]
+        else:
+            pos = self.pos_embed.transpose(1, 2)
+            pos = F.interpolate(pos, size=L, mode="linear", align_corners=False)
+            pos = pos.transpose(1, 2)
+            x = x + pos
+
+        token_cond = self.encoder(x)  # (B, L, D)
+
+        # 注意力池化得到全局条件
+        weight = torch.softmax(self.attn_pool(token_cond), dim=1)
+        global_cond = (token_cond * weight).sum(dim=1)  # (B, D)
+
+        # 如果条件长度和数据长度不一致，则插值对齐
+        if target_len is not None and token_cond.shape[1] != target_len:
+            token_cond = token_cond.transpose(1, 2)
+            token_cond = F.interpolate(
+                token_cond,
+                size=target_len,
+                mode="linear",
+                align_corners=False
+            )
+            token_cond = token_cond.transpose(1, 2)
+
+        return global_cond, token_cond
 
 # ==============================================================================
 # 2. 核心模块 (DiT Block) - 保持不变
@@ -130,7 +222,32 @@ class Pure_DiT(nn.Module): # 你也可以把它改回 U_DiT 名字以保持调�
         # 1. 嵌入层 (与原版完全一致)
         self.x_embedder = nn.Linear(input_channels, dim)
         self.t_embedder = TimestepEmbedder(dim)
-        self.y_embedder = nn.Linear(condition_dim, dim)
+
+        # 新增：传感器序列位置编码
+        self.x_pos_embed = nn.Parameter(torch.zeros(1, 512, dim))
+
+        # 新增：完整工况轨迹编码器
+        self.y_embedder = TemporalConditionEncoder(
+            cond_dim=condition_dim,
+            hidden_size=dim,
+            max_len=512,
+            num_layers=1,
+            num_heads=num_heads,
+            dropout=0.1
+        )
+
+        # 新增：把扩散时间条件和工况条件融合
+        self.cond_fusion = nn.Sequential(
+            nn.Linear(dim * 2, dim),
+            nn.SiLU(),
+            nn.Linear(dim, dim)
+        )
+
+        # 新增：逐时间步条件注入
+        self.token_cond_proj = nn.Sequential(
+            nn.LayerNorm(dim),
+            nn.Linear(dim, dim)
+        )
         
         # 2. 构建纯 Transformer 直筒序列
         # 取代了原本的 downs, mid_blocks 和 ups
@@ -144,45 +261,60 @@ class Pure_DiT(nn.Module): # 你也可以把它改回 U_DiT 名字以保持调�
         
     def forward(self, x, t, classes, cond_drop_prob=None):
         """
-        x: (Batch, Channels, Length) 或 (Batch, Length, Channels)
-        t: (Batch,)
-        classes: (Batch, Cond_Dim) 或 (Batch, Seq, Cond_Dim)
+        x:
+            (B, C, L) 或 (B, L, C)
+        t:
+            (B,)
+        classes:
+            (B, L, Cond_Dim) 推荐输入完整工况轨迹
+            (B, Cond_Dim)    兼容旧输入
         """
         cond_drop_prob = cond_drop_prob if cond_drop_prob is not None else self.cond_drop_prob
         batch_size = x.shape[0]
-        
-        # ================= 维度与数据预处理 =================
-        in_channels = self.x_embedder.in_features
-        
-        if x.ndim == 3 and x.shape[1] == in_channels: 
-             # (B, C, L) -> (B, L, C)
-             x = x.transpose(1, 2)
-             
-        if classes.ndim == 3:
-            classes = classes[:, -1, :] 
-        
-        # ================= 嵌入与条件生成 =================
-        x = self.x_embedder(x) # (B, L, Dim)
-        
-        if cond_drop_prob > 0 and self.training:
-            mask = torch.rand(batch_size, device=x.device) < cond_drop_prob
-            classes = torch.where(mask.unsqueeze(1), torch.zeros_like(classes), classes)
-            
-        t_emb = self.t_embedder(t)      # (B, Dim)
-        y_emb = self.y_embedder(classes)# (B, Dim)
-        
-        c = t_emb + y_emb             # (B, Dim)
 
-        # ================= 核心 Transformer 层 =================
-        # 不再有 skip connections 和插值，纯直筒前向传播
+        in_channels = self.x_embedder.in_features
+
+        # 统一成 (B, L, C)
+        if x.ndim == 3 and x.shape[1] == in_channels:
+            x = x.transpose(1, 2)
+
+        seq_len = x.shape[1]
+
+        # 特征嵌入
+        x = self.x_embedder(x)  # (B, L, D)
+
+        # 给传感器序列加位置编码
+        if seq_len <= self.x_pos_embed.shape[1]:
+            x = x + self.x_pos_embed[:, :seq_len, :]
+        else:
+            pos = self.x_pos_embed.transpose(1, 2)
+            pos = F.interpolate(pos, size=seq_len, mode="linear", align_corners=False)
+            pos = pos.transpose(1, 2)
+            x = x + pos
+
+        # 模型内部不再做条件 dropout，避免和 RectifiedFlowTrainer 重复
+        # 条件 dropout 统一放在 RectifiedFlowTrainer 中完成
+
+        # 时间步嵌入
+        t_emb = self.t_embedder(t)  # (B, D)
+
+        # 使用完整工况轨迹编码，而不是 classes[:, -1, :]
+        y_global, y_tokens = self.y_embedder(classes, target_len=seq_len)
+
+        # 全局条件：用于 AdaLN
+        c = self.cond_fusion(torch.cat([t_emb, y_global], dim=-1))
+
+        # 局部条件：逐时间步注入
+        x = x + self.token_cond_proj(y_tokens)
+
+        # 直筒 Transformer
         for block in self.blocks:
             x = block(x, c)
 
-        # ================= Output =================
-        # 最终 AdaLN + Projection
+        # 输出层
         x = self.final_layer(x, c)
-        
-        # 转回 (B, C, L) 以匹配 PyTorch Conv 习惯和 Loss 计算要求
+
+        # 转回 (B, C, L)
         x = x.transpose(1, 2)
-        
+
         return x

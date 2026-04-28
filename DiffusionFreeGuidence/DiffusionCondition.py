@@ -21,57 +21,80 @@ class RectifiedFlowTrainer(nn.Module):
 
     def forward(self, x_0, labels):
         """
-        x_0: 真实数据 (Batch, Seq_Len, Dim) [也就是 t=1 的状态]
-        labels: 条件向量 (Batch, Seq_Len, Dim) 或 (Batch, Dim)
+        x_0:
+            真实数据，形状一般为 (B, C, L)
+
+        labels:
+            条件变量，可以是：
+            (B, Cond_Dim)
+            或
+            (B, L, Cond_Dim)
         """
         batch_size = x_0.shape[0]
         device = x_0.device
 
-        # 1. 采样时间步 t (Logit-Normal 分布，更关注中间过程)
-        # t 的范围 [0, 1]，其中 0 代表噪声，1 代表数据
+        # 1. 采样时间步 t，范围为 (0, 1)
         rnd_normal = torch.randn([batch_size], device=device)
         t = (rnd_normal * self.P_std + self.P_mean).exp()
-        t = t / (1 + t) # Sigmoid 变换将范围映射到 (0, 1)
-        # 或者简单的 Uniform 分布: t = torch.rand([batch_size], device=device)
-        
-        # 扩展维度以便广播: (B, 1, 1)
+        t = t / (1 + t)
+
         t_b = t.view(batch_size, 1, 1)
 
-        # 2. 生成噪声 (t=0 的状态)
-        x_1 = torch.randn_like(x_0) # 噪声
+        # 2. 生成初始噪声
+        x_1 = torch.randn_like(x_0)
 
-        # 3. 构造插值轨迹 z_t (Linear Interpolation)
-        # Rectified Flow 定义: z_t = t * x_0 + (1 - t) * x_1
-        # t=1 -> x_0 (数据), t=0 -> x_1 (噪声)
+        # 3. 构造 Rectified Flow 插值轨迹
         z_t = t_b * x_0 + (1.0 - t_b) * x_1
 
-        # 4. 计算目标速度场 (Target Velocity)
-        # v = d(z_t)/dt = x_0 - x_1
+        # 4. 目标速度场
         target_v = x_0 - x_1
 
-        # 5. 连续条件 Dropout (CFG 训练的关键)
-        if self.label_drop_prob > 0:
-            # 生成随机掩码: True 表示丢弃条件
-            drop_mask = (torch.rand(batch_size, device=device) < self.label_drop_prob).view(batch_size, 1, 1)
-            # 丢弃时将标签设为全 0
-            labels_in = torch.where(drop_mask, torch.zeros_like(labels), labels)
+        # 5. 条件 dropout，兼容二维条件和三维时序条件
+        if self.label_drop_prob > 0 and self.training:
+            if labels.ndim == 3:
+                # labels: (B, L, Cond_Dim)
+                drop_mask = (
+                    torch.rand(batch_size, device=device) < self.label_drop_prob
+                ).view(batch_size, 1, 1)
+            elif labels.ndim == 2:
+                # labels: (B, Cond_Dim)
+                drop_mask = (
+                    torch.rand(batch_size, device=device) < self.label_drop_prob
+                ).view(batch_size, 1)
+            else:
+                raise ValueError(f"Unsupported labels shape: {labels.shape}")
+
+            labels_in = torch.where(
+                drop_mask,
+                torch.zeros_like(labels),
+                labels
+            )
         else:
             labels_in = labels
 
-        # 6. 模型预测
+        # 6. 模型预测速度场
         pred_v = self.model(z_t, t, labels_in)
 
-        # 7. 计算损失
+        if pred_v is None:
+            raise RuntimeError(
+                "模型 forward 返回了 None，请检查 Pure_DiT.forward() 最后是否写了 return x。"
+            )
+
+        if pred_v.shape != target_v.shape:
+            raise RuntimeError(
+                f"预测输出和目标速度场形状不一致: pred_v={pred_v.shape}, target_v={target_v.shape}"
+            )
+
+        # 7. 损失计算
         if self.loss_type == 'mse':
-            loss = F.mse_loss(pred_v, target_v, reduction='none')
-            loss = loss.mean()
+            loss = F.mse_loss(pred_v, target_v, reduction='mean')
         elif self.loss_type == 'l1':
-            loss = F.l1_loss(pred_v, target_v).mean()
+            loss = F.l1_loss(pred_v, target_v, reduction='mean')
         else:
             raise NotImplementedError(f"Loss type {self.loss_type} not implemented")
 
+        # 关键：一定要返回 loss
         return loss
-
 
 class RectifiedFlowSampler(nn.Module):
     def __init__(self, model, t_eps=1e-5):

@@ -1,0 +1,15 @@
+{"time":"2026-04-28T09:46:12.1084829+08:00","level":"INFO","msg":"stream: starting","core version":"0.20.1","symlink path":"E:\\CMPASS\\A_WT_DM\\wandb\\offline-run-20260428_094604-79kjp00x\\logs\\debug-core.log"}
+{"time":"2026-04-28T09:46:12.7830011+08:00","level":"WARN","msg":"GraphQL client is nil, skipping feature loading"}
+{"time":"2026-04-28T09:46:12.7851653+08:00","level":"INFO","msg":"stream: created new stream","id":"79kjp00x"}
+{"time":"2026-04-28T09:46:12.7851653+08:00","level":"INFO","msg":"writer: Do: started","stream_id":"79kjp00x"}
+{"time":"2026-04-28T09:46:12.7854436+08:00","level":"INFO","msg":"handler: started","stream_id":"79kjp00x"}
+{"time":"2026-04-28T09:46:12.7854436+08:00","level":"INFO","msg":"sender: started","stream_id":"79kjp00x"}
+{"time":"2026-04-28T09:46:12.7854436+08:00","level":"INFO","msg":"stream: started","id":"79kjp00x"}
+{"time":"2026-04-28T09:46:12.793833+08:00","level":"INFO","msg":"Starting system monitor"}
+{"time":"2026-04-28T09:46:14.8046057+08:00","level":"INFO","msg":"stream: closing","id":"79kjp00x"}
+{"time":"2026-04-28T09:46:14.8046057+08:00","level":"INFO","msg":"Stopping system monitor"}
+{"time":"2026-04-28T09:46:14.8046057+08:00","level":"INFO","msg":"Stopped system monitor"}
+{"time":"2026-04-28T09:46:14.8046057+08:00","level":"INFO","msg":"handler: closed","stream_id":"79kjp00x"}
+{"time":"2026-04-28T09:46:14.8046057+08:00","level":"INFO","msg":"sender: closed","stream_id":"79kjp00x"}
+{"time":"2026-04-28T09:46:14.8046057+08:00","level":"INFO","msg":"writer: Close: closed","stream_id":"79kjp00x"}
+{"time":"2026-04-28T09:46:14.8067486+08:00","level":"INFO","msg":"stream: closed","id":"79kjp00x"}

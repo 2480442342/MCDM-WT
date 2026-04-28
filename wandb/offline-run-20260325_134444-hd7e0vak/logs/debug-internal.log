@@ -1,0 +1,15 @@
+{"time":"2026-03-25T13:44:51.544287+08:00","level":"INFO","msg":"stream: starting","core version":"0.20.1","symlink path":"E:\\CMPASS\\A_WT_DM\\wandb\\offline-run-20260325_134444-hd7e0vak\\logs\\debug-core.log"}
+{"time":"2026-03-25T13:44:52.2442277+08:00","level":"WARN","msg":"GraphQL client is nil, skipping feature loading"}
+{"time":"2026-03-25T13:44:52.2460704+08:00","level":"INFO","msg":"stream: created new stream","id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:52.2460704+08:00","level":"INFO","msg":"stream: started","id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:52.2460704+08:00","level":"INFO","msg":"handler: started","stream_id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:52.2460704+08:00","level":"INFO","msg":"sender: started","stream_id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:52.2460704+08:00","level":"INFO","msg":"writer: Do: started","stream_id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:52.2537486+08:00","level":"INFO","msg":"Starting system monitor"}
+{"time":"2026-03-25T13:44:53.2560019+08:00","level":"INFO","msg":"stream: closing","id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:53.2561124+08:00","level":"INFO","msg":"Stopping system monitor"}
+{"time":"2026-03-25T13:44:53.2561124+08:00","level":"INFO","msg":"Stopped system monitor"}
+{"time":"2026-03-25T13:44:53.2562003+08:00","level":"INFO","msg":"handler: closed","stream_id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:53.2562003+08:00","level":"INFO","msg":"writer: Close: closed","stream_id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:53.2563162+08:00","level":"INFO","msg":"sender: closed","stream_id":"hd7e0vak"}
+{"time":"2026-03-25T13:44:53.2581221+08:00","level":"INFO","msg":"stream: closed","id":"hd7e0vak"}

@@ -1,0 +1,29 @@
+2026-03-25 15:06:50,040 INFO    MainThread:22348 [wandb_setup.py:_flush():81] Current SDK version is 0.20.1
+2026-03-25 15:06:50,040 INFO    MainThread:22348 [wandb_setup.py:_flush():81] Configure stats pid to 22348
+2026-03-25 15:06:50,040 INFO    MainThread:22348 [wandb_setup.py:_flush():81] Loading settings from C:\Users\Administrator\.config\wandb\settings
+2026-03-25 15:06:50,040 INFO    MainThread:22348 [wandb_setup.py:_flush():81] Loading settings from E:\CMPASS\A_WT_DM\wandb\settings
+2026-03-25 15:06:50,040 INFO    MainThread:22348 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-03-25 15:06:50,040 INFO    MainThread:22348 [wandb_init.py:setup_run_log_directory():703] Logging user logs to E:\CMPASS\A_WT_DM\wandb\offline-run-20260325_150649-5xrjxplv\logs\debug.log
+2026-03-25 15:06:50,041 INFO    MainThread:22348 [wandb_init.py:setup_run_log_directory():704] Logging internal logs to E:\CMPASS\A_WT_DM\wandb\offline-run-20260325_150649-5xrjxplv\logs\debug-internal.log
+2026-03-25 15:06:50,041 INFO    MainThread:22348 [wandb_init.py:init():831] calling init triggers
+2026-03-25 15:06:50,041 INFO    MainThread:22348 [wandb_init.py:init():836] wandb.init called with sweep_config: {}
+config: {'model_name': 'MC-WTDM', 'embedding': 48, 'hidden': 64, 'num_head': 1, 'num_encoder': 1, 'columns': ['DataTime', 'id', 'Status', 'WindSpeedMean', 'WindDirectionMean', 'ActivePowerMean', 'ReActivePowerMean', 'MainBearingSpeedMean', 'GeneratorSpeedMean', 'MainBearingTempFrontMean', 'MainBearingTempBackMean', 'GearboxDEBearingTempMean', 'GearboxNDEBearingTempMean', 'GearboxOilSumpTempMean', 'GeneratorDEBearingTempMean', 'GeneratorNDEBearingTempMean', 'GeneratorWindingTempUMean', 'GeneratorWindingTempVMean', 'GeneratorWindingTempWMean', 'AmbientTempMean', 'NacelleTempMean', 'PitchPosition1Mean', 'PitchPosition2Mean', 'PitchPosition3Mean', 'YawErrorMean', 'GridPhaseCurrentABMean', 'GridPhaseCurrentBCMean', 'GridPhaseCurrentCAMean', 'GeneratorTorqueMean', 'ErrCode'], 'feature_columns': ['MainBearingSpeedMean', 'GeneratorSpeedMean', 'MainBearingTempFrontMean', 'MainBearingTempBackMean', 'GearboxDEBearingTempMean', 'GearboxNDEBearingTempMean', 'GearboxOilSumpTempMean', 'GeneratorDEBearingTempMean', 'GeneratorNDEBearingTempMean', 'GeneratorWindingTempUMean', 'GeneratorWindingTempVMean', 'GeneratorWindingTempWMean', 'AmbientTempMean', 'NacelleTempMean', 'PitchPosition1Mean', 'PitchPosition2Mean', 'PitchPosition3Mean', 'YawErrorMean', 'GridPhaseCurrentABMean', 'GridPhaseCurrentBCMean', 'GridPhaseCurrentCAMean'], 'feature_columns_length': 16, 'settings_columns': ['WindSpeedMean', 'WindDirectionMean', 'ActivePowerMean', 'ReActivePowerMean'], 'settings_columns_length': 4, 'epoch': 200, 'eva_epoch': 30, 'batch_size': 64, 'lr': 0.002, 'grad_clip': 0.5, 'multiplier': 2.5, 'loss_type': 'mse', 'sample_type': 'heun', 'train_subset_ratio': 1.0, 'input_size': 16, 'output_size': 7, 'window_size': 30, 'dropout': 0.2, 'dataset': 'WT', 'state': 'train', 'T': 600, 'w': 0.1, 'device': device(type='cuda'), 'model_path': 'weights\\2025-12-13-11_WT_seq30_feat16.pth', 'syndata_path': 'weights\\syn_data_test\\syn_2026-03-25-15_WT_feat16.npz', 'test_file_path': 'data\\dap_tenmindata_7_202101_purified.csv', 'id_num': 46, 'max_normal': array([  13.6717 , 1610.83   ,   62.     ,   62.     ,   62.     ,
+         58.     ,   57.9533 ,   73.4583 ,   62.805  ,  115.362  ,
+        100.985  ,  100.743  ,    2.68667, 2000.     , 1999.     ,
+       1996.     ]), 'min_normal': array([ 0.643333, 89.3217  , 25.      , 25.      , 25.      , 23.8783  ,
+       29.6417  , 27.44    , 23.4933  , 40.65    , 31.25    , 31.63    ,
+       -3.435   ,  0.      ,  0.      ,  0.      ]), 'max_label': array([  10.9122,  358.229 , 3538.91  , 3599.26  ,   35.1083,   47.    ,
+         83.9783]), 'min_label': array([ 2.02405e+00,  9.99994e-02,  5.00000e-03, -1.77220e+03,
+       -7.00000e+00,  1.70000e+01, -6.13164e-01]), 'settings_length': 7, '_wandb': {}}
+2026-03-25 15:06:50,042 INFO    MainThread:22348 [wandb_init.py:init():872] starting backend
+2026-03-25 15:06:50,277 INFO    MainThread:22348 [wandb_init.py:init():875] sending inform_init request
+2026-03-25 15:06:50,306 INFO    MainThread:22348 [wandb_init.py:init():883] backend started and connected
+2026-03-25 15:06:50,308 INFO    MainThread:22348 [wandb_init.py:init():956] updated telemetry
+2026-03-25 15:06:50,355 INFO    MainThread:22348 [wandb_init.py:init():980] communicating run to backend with 90.0 second timeout
+2026-03-25 15:06:50,503 INFO    MainThread:22348 [wandb_init.py:init():1032] starting run threads in backend
+2026-03-25 15:06:50,603 INFO    MainThread:22348 [wandb_run.py:_console_start():2453] atexit reg
+2026-03-25 15:06:50,607 INFO    MainThread:22348 [wandb_run.py:_redirect():2301] redirect: wrap_raw
+2026-03-25 15:06:50,607 INFO    MainThread:22348 [wandb_run.py:_redirect():2370] Wrapping output streams.
+2026-03-25 15:06:50,607 INFO    MainThread:22348 [wandb_run.py:_redirect():2393] Redirects installed.
+2026-03-25 15:06:50,614 INFO    MainThread:22348 [wandb_init.py:init():1078] run started, returning control to user process
+2026-03-25 15:08:41,317 INFO    MsgRouterThr:22348 [mailbox.py:close():129] [no run ID] Closing mailbox, abandoning 0 handles.

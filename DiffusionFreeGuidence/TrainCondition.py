@@ -14,6 +14,21 @@ from Scheduler import GradualWarmupScheduler
 
 from Parameters.Compare_parameters import count_parameters
 
+def build_model(args):
+    """
+    统一创建 Pure_DiT，避免 train 和 sample 阶段结构不一致。
+    """
+    model = Pure_DiT(
+        dim=getattr(args, "dit_dim", 32),
+        depth=getattr(args, "dit_depth", 4),
+        num_heads=getattr(args, "dit_heads", 4),
+        cond_drop_prob=0.0,  # 条件 dropout 交给 RectifiedFlowTrainer
+        channels=args.input_size,
+        feature_dim=args.feature_columns_length,
+        num_classes=args.output_size,
+    )
+    return model
+
 def train(args, train_data, train_label):
     """
     Rectified Flow 训练函数
@@ -37,14 +52,7 @@ def train(args, train_data, train_label):
     dataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
 
     # 2. 模型初始化
-    net_model = Pure_DiT(
-        dim=32, 
-        dim_mults=(1, 2, 2), 
-        cond_drop_prob=args.dropout, # 这是模型内部特征层的 dropout，与 CFG 的 label dropout 不同
-        channels=args.input_size, 
-        feature_dim=args.feature_columns_length,
-        num_classes=args.output_size,
-    ).to(device)
+    net_model = build_model(args).to(device)
 
     count_parameters(net_model)
 
@@ -64,7 +72,11 @@ def train(args, train_data, train_label):
 
     # 4. Rectified Flow 训练器初始化
     # label_drop_prob=0.1 用于实现 Classifier-Free Guidance (CFG) 的训练
-    trainer = RectifiedFlowTrainer(net_model, label_drop_prob=0.1).to(device)
+    trainer = RectifiedFlowTrainer(
+        net_model,
+        loss_type=args.loss_type,
+        label_drop_prob=getattr(args, "cfg_dropout", 0.1)
+    ).to(device)
 
     # 5. 训练循环
     best_loss = float('inf')
@@ -127,18 +139,25 @@ def sample(args, train_label=None):
     if train_label.dim() == 1:
         if train_label.shape[0] == args.output_size:
             train_label = train_label.unsqueeze(0) 
+
+    # 如果只传入了单个窗口条件 (L, D)，扩展成 (1, L, D)
+    if train_label.dim() == 2:
+        if train_label.shape[-1] == args.output_size:
+            train_label = train_label.unsqueeze(0)
+        else:
+            raise ValueError(
+                f"train_label shape error: expected last dim {args.output_size}, got {train_label.shape}"
+            )
+
+    if train_label.dim() != 3:
+        raise ValueError(
+            f"Temporal condition should be (B, L, Cond_Dim), but got {train_label.shape}"
+        )
     
     device = args.device
     
     # 1. 加载模型
-    net_model = Pure_DiT(
-        dim=32, 
-        dim_mults=(1, 2, 2), 
-        cond_drop_prob=args.dropout, 
-        channels=args.input_size,
-        feature_dim=args.feature_columns_length,
-        num_classes=args.output_size,
-    ).to(device)
+    net_model = build_model(args).to(device)
 
     # 加载权重
     if not os.path.exists(args.model_path):
@@ -153,8 +172,10 @@ def sample(args, train_label=None):
     sampler = RectifiedFlowSampler(net_model).to(device)
 
     # 3. 生成初始噪声 (Batch, Channels, Length)
+    sample_len = train_label.shape[1]
+
     noisy_data = torch.randn(
-        size=(train_label.shape[0], args.input_size, args.window_size), 
+        size=(train_label.shape[0], args.input_size, sample_len),
         device=device
     )
     print(f'Sampling logic - Noisy Data Shape: {noisy_data.shape}')
@@ -166,7 +187,7 @@ def sample(args, train_label=None):
     # method: 'euler' (快速) 或 'heun' (精确)
     
     cfg_scale = getattr(args, 'w', 1.5) # 如果 args.w 存在则使用，否则默认 1.5
-    sample_steps = 50 # 或者 args.sample_steps
+    sample_steps = getattr(args, "sample_steps", 50)
     
     # 简单的映射：ddpm -> euler, ddim -> heun，或者直接默认 heun
     if args.sample_type == 'euler':

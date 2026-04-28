@@ -27,8 +27,8 @@ if __name__ == '__main__':
         args.dataset = 'WT' # 仅作为标识，实际数据由 test_file_path 决定
         args.lr = 2e-3
         args.T = 600
-        args.sample_type = 'ddpm' # ddim, ddpm
-        args.state = 'sample' # train, sample
+        args.sample_type = 'heun' # ddim, ddpm
+        args.state = 'train' # train, sample
         
         # 数据路径配置
         args.window_size = 30  
@@ -37,7 +37,7 @@ if __name__ == '__main__':
         args.input_size = 1
         
         # 你的数据文件路径
-        args.test_file_path = os.path.join('data', 'dap_tenmindata_7_202101_cleaned.csv') 
+        args.test_file_path = os.path.join('data', 'dap_tenmindata_7_202101_purified.csv') 
         args.id_num = 46
         args.output_size = 7
     # -------------------------------------------------------------------------
@@ -71,11 +71,13 @@ if __name__ == '__main__':
         os.makedirs(weights_dir)
         
     args.model_path = os.path.join(
-        weights_dir, 
-        # f"{current_date}_{args.dataset}_seq{args.window_size}_feat{args.feature_columns_length}.pth"
-        r'2025-12-13-11_WT_seq30_feat16.pth'
+        weights_dir,
+        f"{current_date}_{args.dataset}_PureDiTTemporal"
+        f"_seq{args.window_size}_feat{args.feature_columns_length}"
+        f"_dim{getattr(args, 'dit_dim', 32)}"
+        f"_depth{getattr(args, 'dit_depth', 4)}.pth"
     )
-
+    
     # 定义生成数据保存路径
     syn_dir = os.path.join('weights', 'syn_data_test')
     if not os.path.exists(syn_dir):
